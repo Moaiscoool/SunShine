@@ -40,6 +40,11 @@ if(NOT SDL3_FOUND)
 
     set(SDL_TESTS OFF CACHE BOOL "" FORCE)
     set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
+    
+    # If using Emscripten, we don't want it trying to use its outdated built-in SDL ports
+    if(EMSCRIPTEN)
+        set(SDL_EMSCRIPTEN_USE_PORTS OFF CACHE BOOL "" FORCE)
+    endif()
 
     FetchContent_MakeAvailable(SDL3)
 
@@ -71,6 +76,7 @@ add_library(GameEngine STATIC
     ${ENGINE_SOURCES}
 )
 
+# Corrected
 target_include_directories(GameEngine
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/engine/include
@@ -86,8 +92,7 @@ target_link_libraries(GameEngine
 # Game Executable
 # ==================================================
 
-add_executable(${GAME_NAME}
-    ${GAME_SOURCES}
+add_executable(${GAME_NAME} ${GAME_SOURCES}
 )
 
 target_include_directories(${GAME_NAME}
@@ -135,24 +140,43 @@ else()
 endif()
 
 # ==================================================
-# Output
+# Output & Platform Specifics
 # ==================================================
 
 set_target_properties(${GAME_NAME} PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
 )
 
-# ==================================================
+# --------------------------------------------------
+# HTML / Emscripten Build Properties
+# --------------------------------------------------
+if(EMSCRIPTEN)
+    # Tell Emscripten to generate an HTML file instead of a standard binary
+    set_target_properties(${GAME_NAME} PROPERTIES SUFFIX ".html")
+
+    # Standard WebAssembly Linker Flags
+    target_link_options(${GAME_NAME} PRIVATE
+        "-sWASM=1"
+        "-sALLOW_MEMORY_GROWTH=1"
+        "-sASSERTIONS=1"
+        # Uncomment the line below if you are using a standard `while(running)` loop 
+        # instead of the new SDL3 `SDL_AppIterate` callback system.
+        # "-sASYNCIFY=1"
+        
+        # Uncomment and modify the line below to package your assets folder into the build
+        # "--preload-file" "${CMAKE_CURRENT_SOURCE_DIR}/assets@/assets"
+    )
+
+# --------------------------------------------------
 # MinGW DLL Copy & Static Linking Solutions
-# ==================================================
-if(MINGW)
+# --------------------------------------------------
+elseif(MINGW)
     # 1. Statically link GCC runtimes so libgcc_s_seh-1.dll and libstdc++-6.dll aren't needed
     target_link_options(${GAME_NAME} PRIVATE "-static-libgcc" "-static-libstdc++")
 
     # 2. Automatically copy SDL3.dll to the executable output folder after building
     add_custom_command(TARGET ${GAME_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        $<TARGET_FILE:SDL3::SDL3>
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different$<TARGET_FILE:SDL3::SDL3>
         $<TARGET_FILE_DIR:${GAME_NAME}>
     )
 endif()

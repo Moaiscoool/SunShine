@@ -52,11 +52,18 @@ void Engine::Update(){
 
         SDL_Delay(1000 / targetframerate);
     }
+
+    Shutdown();
 }
 
 void Engine::Shutdown(){
+    shutdown = true;
     active = false;
     console.Shutdown();
     renderEngine.Shutdown();
     SDL_Quit();
+}
+
+void Engine::Quit(){
+    active = false;
 }

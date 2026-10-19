@@ -1,5 +1,9 @@
 #include <engine/engine.hpp>
 
+void ShutdownCommand(Engine* engine){
+    engine->Quit();
+}
+
 void EchoCommand(Engine* engine, const std::vector<std::string>& args) {
     std::string result;
     for (const auto& arg : args) {
@@ -9,16 +13,18 @@ void EchoCommand(Engine* engine, const std::vector<std::string>& args) {
     engine->console.InfoLog("Echo output: " + result);
 }
 
-void ShutdownCommand(Engine* engine){
-    engine->Shutdown();
-}
-
 void LoadSceneCommand(Engine* engine, const std::vector<std::string>& args) {
     if (args.empty()) { engine->console.ErrorLog("Usage: loadScene <id>"); return; }
     engine->sceneManager.LoadScene(args[0]);
 }
 
 void registerCommands(Engine* engine){
+    engine->console.RegisterCommand("exit", [engine](const std::vector<std::string>& args) {
+        ShutdownCommand(engine);
+    });
+    engine->console.RegisterCommand("stop", [engine](const std::vector<std::string>& args) {
+        ShutdownCommand(engine);
+    });
     engine->console.RegisterCommand("shutdown", [engine](const std::vector<std::string>& args) {
         ShutdownCommand(engine);
     });

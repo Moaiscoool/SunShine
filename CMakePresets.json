@@ -39,6 +39,24 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release"
             }
+        },
+        {
+            "name": "web-debug",
+            "displayName": "Web Debug",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/web/debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
+        },
+        {
+            "name": "web-release",
+            "displayName": "Web Release",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/web/release",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
         }
     ],
 
@@ -58,6 +76,14 @@
         {
             "name": "windows-release",
             "configurePreset": "windows-release"
+        },
+        {
+            "name": "web-debug",
+            "configurePreset": "web-debug"
+        },
+        {
+            "name": "web-release",
+            "configurePreset": "web-release"
         }
     ]
 }

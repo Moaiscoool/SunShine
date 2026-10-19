@@ -11,6 +11,7 @@
 #include <iterator>
 #include <memory>
 #include <cmath>
+#include <cstdint>
 
 // Windows / Linux
 #if defined(_WIN32) || defined(_WIN64)
@@ -23,6 +24,7 @@
 
 // scene
 #include <engine/scene/scene.hpp>
+//#include <engine/scene/entity.hpp>
 
 // graphics
 #include <engine/graphics/renderer.hpp>

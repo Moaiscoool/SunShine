@@ -30,7 +30,7 @@ void ConsoleEngine::InfoLog(const std::string& message)    { PrintLogLine("SunSh
 void ConsoleEngine::WarningLog(const std::string& message) { PrintLogLine("SunShine Warning: ", message, COLOR_YELLOW); }
 void ConsoleEngine::ErrorLog(const std::string& message)   { PrintLogLine("SunShine Error: ", message, COLOR_RED); }
 
-void ConsoleEngine::UpdateConsoleInput() {
+void ConsoleEngine::UpdateConsoleInput(){
     bool has_key = false;
 
     #if defined(SUNSHINE_WINDOWS)
@@ -39,32 +39,60 @@ void ConsoleEngine::UpdateConsoleInput() {
         has_key = POSIX_kbhit();
     #endif
 
-    if (has_key) {
-        char c = 0;
+    if (!has_key) return;
+
+    char c = 0;
     #if defined(SUNSHINE_WINDOWS)
         c = _getch();
     #elif defined(SUNSHINE_POSIX)
         read(STDIN_FILENO, &c, 1);
     #endif
 
-        if (c == '\n' || c == '\r') {
-            if (!current_input_buffer.empty()) {
-                std::cout << "\r" << CLEAR_LINE << std::flush;
-                ExecuteConsoleCommand(current_input_buffer);
-                current_input_buffer = "";
+    #if defined(SUNSHINE_POSIX)
+        if (c == 27){
+            if (POSIX_kbhit()){
+                char b1 = 0, b2 = 0;
+                read(STDIN_FILENO, &b1, 1);
+                if (b1 == '[' && POSIX_kbhit()){
+                    read(STDIN_FILENO, &b2, 1);
+                    if (b2 == 'A') HistoryUp();
+                    else if (b2 == 'B') HistoryDown();
+                }
             }
-            std::cout << "\r" << CLEAR_LINE << "> " << std::flush;
+            return;
         }
-        else if (c == 8 || c == 127) {
-            if (!current_input_buffer.empty()) {
-                current_input_buffer.pop_back();
-                std::cout << "\b \b" << std::flush;
+    #elif defined(SUNSHINE_WINDOWS)
+        if (c == 0 || c == static_cast<char>(224)){
+            char k = _getch();
+            if (k == 72) HistoryUp();
+            else if (k == 80) HistoryDown();
+            return;
+        }
+    #endif
+
+    if (c == '\n' || c == '\r'){
+        if (!current_input_buffer.empty()){
+            if (history.empty() || history.back() != current_input_buffer){
+                history.push_back(current_input_buffer);
             }
+            history_pos = history.size();
+            history_draft.clear();
+
+            std::cout << "\r" << CLEAR_LINE << std::flush;
+            ExecuteConsoleCommand(current_input_buffer);
+            current_input_buffer = "";
         }
-        else if (c >= 32 && c <= 126) {
-            current_input_buffer += c;
-            std::cout << c << std::flush;
+        std::cout << "\r" << CLEAR_LINE << "> " << std::flush;
+    }
+    else if (c == 8 || c == 127){
+        if (!current_input_buffer.empty()){
+            current_input_buffer.pop_back();
+            std::cout << "\b \b" << std::flush;
         }
+    }
+    else if (c >= 32 && c <= 126){
+        current_input_buffer += c;
+        std::cout << c << std::flush;
     }
 }
 
@@ -83,36 +111,54 @@ void ConsoleEngine::ExecuteConsoleCommand(const std::string& full_line) {
 
     std::vector<std::string> args;
     std::string arg;
-    while (ss >> arg) {
+    while (ss >> arg){
         args.push_back(arg);
     }
 
     auto it = commands.find(command_name);
-    if (it != commands.end()) {
+    if (it != commands.end()){
         it->second(args);
-    } else {
+    } else{
         ErrorLog("Unknown command: " + command_name);
     }
 }
 
-#ifdef SUNSHINE_POSIX
-void ConsoleEngine::SetTerminalRawMode(bool enable) {
-    static struct termios oldt, newt;
-    if (enable) {
-        tcgetattr(STDIN_FILENO, &oldt);
-        newt = oldt;
-        newt.c_lflag &= ~(ICANON | ECHO);
-        tcsetattr(STDIN_FILENO, TCSANOW, &newt);
-    } else {
-        tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
-    }
+void ConsoleEngine::RedrawInput(){
+    std::cout << "\r" << CLEAR_LINE << "> " << current_input_buffer << std::flush;
 }
 
-bool ConsoleEngine::POSIX_kbhit() {
-    struct timeval tv = {0L, 0L};
-    fd_set fds;
-    FD_ZERO(&fds);
-    FD_SET(STDIN_FILENO, &fds);
-    return select(STDIN_FILENO + 1, &fds, NULL, NULL, &tv) > 0;
+void ConsoleEngine::HistoryUp(){
+    if (history.empty() || history_pos == 0) return;
+    if (history_pos == history.size()) history_draft = current_input_buffer;
+    current_input_buffer = history[--history_pos];
+    RedrawInput();
 }
+
+void ConsoleEngine::HistoryDown(){
+    if (history_pos >= history.size()) return;
+    ++history_pos;
+    current_input_buffer = (history_pos == history.size()) ? history_draft : history[history_pos];
+    RedrawInput();
+}
+
+#ifdef SUNSHINE_POSIX
+    void ConsoleEngine::SetTerminalRawMode(bool enable){
+        static struct termios oldt, newt;
+        if (enable){
+            tcgetattr(STDIN_FILENO, &oldt);
+            newt = oldt;
+            newt.c_lflag &= ~(ICANON | ECHO);
+            tcsetattr(STDIN_FILENO, TCSANOW, &newt);
+        } else {
+            tcsetattr(STDIN_FILENO, TCSANOW, &oldt);
+        }
+    }
+
+    bool ConsoleEngine::POSIX_kbhit(){
+        struct timeval tv = {0L, 0L};
+        fd_set fds;
+        FD_ZERO(&fds);
+        FD_SET(STDIN_FILENO, &fds);
+        return select(STDIN_FILENO + 1, &fds, NULL, NULL, &tv) > 0;
+    }
 #endif

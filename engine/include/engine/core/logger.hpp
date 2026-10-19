@@ -26,6 +26,14 @@ class ConsoleEngine {
 
         void PrintLogLine(const std::string& prefix, const std::string& message, const std::string& color_code = "\033[0m");
 
+        std::vector<std::string> history;
+        size_t history_pos = 0;
+        std::string history_draft;
+
+        void RedrawInput();
+        void HistoryUp();
+        void HistoryDown();
+
     #ifdef SUNSHINE_POSIX
         void SetTerminalRawMode(bool enable);
         bool POSIX_kbhit();
