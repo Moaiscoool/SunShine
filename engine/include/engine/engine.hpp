@@ -13,10 +13,13 @@
 #include <cmath>
 #include <cstdint>
 
-// Windows / Linux
+// Platform Detection
 #if defined(_WIN32) || defined(_WIN64)
     #define SUNSHINE_WINDOWS
     #include <engine/window.hpp>
+#elif defined(__EMSCRIPTEN__)
+    #define SUNSHINE_WEB
+    // Web-specific headers if needed
 #else
     #define SUNSHINE_POSIX
     #include <engine/linux.hpp>
@@ -24,7 +27,7 @@
 
 // scene
 #include <engine/scene/scene.hpp>
-//#include <engine/scene/entity.hpp>
+//  #include <engine/scene/entity.hpp>
 
 // graphics
 #include <engine/graphics/renderer.hpp>

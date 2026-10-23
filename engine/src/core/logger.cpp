@@ -1,28 +1,70 @@
 #include <engine/engine.hpp>
+#include <queue>
+
+#if defined(__EMSCRIPTEN__)
+    #include <emscripten.h>
+#elif defined(SUNSHINE_POSIX)
+    #include <termios.h>
+    #include <unistd.h>
+    #include <sys/select.h>
+    #include <sys/time.h>
+#elif defined(SUNSHINE_WINDOWS)
+    #include <conio.h>
+#endif
 
 #define CURSOR_SAVE          "\033[s"
-#define CURSOR_RESTORE       "\033[u"
 #define CLEAR_LINE           "\033[2K"
 #define RESET_COLOR          "\033[0m"
 #define COLOR_YELLOW         "\033[33m"
 #define COLOR_RED            "\033[31m"
 #define COLOR_CYAN           "\033[36m"
 
+#if defined(__EMSCRIPTEN__)
+static std::queue<std::string> g_web_command_queue;
+
+extern "C" {
+    // From devtools:
+    //   Module.ccall('sunshine_run_command', null, ['string'], ['loadScene menu'])
+    EMSCRIPTEN_KEEPALIVE
+    void sunshine_run_command(const char* line) {
+        if (line && *line) g_web_command_queue.push(line);
+    }
+}
+
+// level: 0 = debug, 1 = info, 2 = warning, 3 = error
+static void WebConsoleLog(int level, const std::string& text) {
+    EM_ASM({
+        const msg = UTF8ToString($1);
+        switch ($0) {
+            case 0:  console.debug(msg); break;
+            case 1:  console.info(msg);  break;
+            case 2:  console.warn(msg);  break;
+            default: console.error(msg); break;
+        }
+    }, level, text.c_str());
+}
+#endif
+
 void ConsoleEngine::Init(Engine* engine) {
-    #ifdef SUNSHINE_POSIX
-        SetTerminalRawMode(true);
+    #if defined(__EMSCRIPTEN__)
+        WebConsoleLog(1, "SunShine console ready. Run commands with: "
+                         "Module.ccall('sunshine_run_command', null, ['string'], ['yourCommand'])");
+    #else
+        #if defined(SUNSHINE_POSIX)
+            SetTerminalRawMode(true);
+        #endif
+        std::cout << "> " << std::flush;
     #endif
-    std::cout << "> " << std::flush;
 }
 
 void ConsoleEngine::Shutdown() {
-    #ifdef SUNSHINE_POSIX
+    #if defined(SUNSHINE_POSIX) && !defined(__EMSCRIPTEN__)
         SetTerminalRawMode(false);
     #endif
 }
 
-    void ConsoleEngine::RegisterCommand(const std::string& name, CommandHandler handler) {
-        commands[name] = handler;
+void ConsoleEngine::RegisterCommand(const std::string& name, CommandHandler handler) {
+    commands[name] = handler;
 }
 
 void ConsoleEngine::DebugLog(const std::string& message)   { PrintLogLine("SunShine Debug: ", message); }
@@ -31,6 +73,19 @@ void ConsoleEngine::WarningLog(const std::string& message) { PrintLogLine("SunSh
 void ConsoleEngine::ErrorLog(const std::string& message)   { PrintLogLine("SunShine Error: ", message, COLOR_RED); }
 
 void ConsoleEngine::UpdateConsoleInput(){
+    #if defined(__EMSCRIPTEN__)
+        while (!g_web_command_queue.empty()) {
+            std::string line = std::move(g_web_command_queue.front());
+            g_web_command_queue.pop();
+
+            if (history.empty() || history.back() != line) {
+                history.push_back(line);
+            }
+            history_pos = history.size();
+            ExecuteConsoleCommand(line);
+        }
+        return;
+    #else
     bool has_key = false;
 
     #if defined(SUNSHINE_WINDOWS)
@@ -94,14 +149,23 @@ void ConsoleEngine::UpdateConsoleInput(){
         current_input_buffer += c;
         std::cout << c << std::flush;
     }
+    #endif
 }
 
 void ConsoleEngine::PrintLogLine(const std::string& prefix, const std::string& message, const std::string& color_code) {
-    std::cout << "\r" << CLEAR_LINE;
-    std::cout << color_code << prefix << message << RESET_COLOR << "\n";
-    std::cout << "> " << current_input_buffer;
-    std::cout << CURSOR_SAVE;
-    std::cout.flush();
+    #if defined(__EMSCRIPTEN__)
+        int level = 0;
+        if      (prefix.find("Info")    != std::string::npos) level = 1;
+        else if (prefix.find("Warning") != std::string::npos) level = 2;
+        else if (prefix.find("Error")   != std::string::npos) level = 3;
+        WebConsoleLog(level, prefix + message);
+    #else
+        std::cout << "\r" << CLEAR_LINE;
+        std::cout << color_code << prefix << message << RESET_COLOR << "\n";
+        std::cout << "> " << current_input_buffer;
+        std::cout << CURSOR_SAVE;
+        std::cout.flush();
+    #endif
 }
 
 void ConsoleEngine::ExecuteConsoleCommand(const std::string& full_line) {
@@ -124,7 +188,9 @@ void ConsoleEngine::ExecuteConsoleCommand(const std::string& full_line) {
 }
 
 void ConsoleEngine::RedrawInput(){
-    std::cout << "\r" << CLEAR_LINE << "> " << current_input_buffer << std::flush;
+    #if !defined(__EMSCRIPTEN__)
+        std::cout << "\r" << CLEAR_LINE << "> " << current_input_buffer << std::flush;
+    #endif
 }
 
 void ConsoleEngine::HistoryUp(){
@@ -141,7 +207,7 @@ void ConsoleEngine::HistoryDown(){
     RedrawInput();
 }
 
-#ifdef SUNSHINE_POSIX
+#if defined(SUNSHINE_POSIX) && !defined(__EMSCRIPTEN__)
     void ConsoleEngine::SetTerminalRawMode(bool enable){
         static struct termios oldt, newt;
         if (enable){
