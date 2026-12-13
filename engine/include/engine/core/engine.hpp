@@ -1,7 +1,12 @@
 #pragma once
 #include <engine/engine.hpp>
 
+#if defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+#endif
+
 void registerScenes(Engine* engine);
+void registerEntities(Engine* engine);
 
 class Engine {
     private:
@@ -19,9 +24,12 @@ class Engine {
         ConsoleEngine console;
         RenderEngine renderEngine;
         SceneManager sceneManager;
+        EntityManager entityManager;
 
         bool Init();
         void Update();
         void Shutdown();
         void Quit();
+
+        void Frame();
 };

@@ -33,7 +33,6 @@ include(FetchContent)
 find_package(SDL3 CONFIG QUIET)
 
 if(NOT SDL3_FOUND)
-
     message(STATUS "SDL3 was not found.")
     message(STATUS "Downloading SDL3...")
 
@@ -50,22 +49,19 @@ if(NOT SDL3_FOUND)
     FetchContent_MakeAvailable(SDL3)
 
     message(STATUS "SDL3 downloaded and configured.")
-
 else()
-
     message(STATUS "Found system SDL3.")
-
 endif()
 
 # ==================================================
 # Source Files
 # ==================================================
 
-file(GLOB_RECURSE ENGINE_SOURCES
+file(GLOB_RECURSE ENGINE_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/engine/src/*.cpp"
 )
 
-file(GLOB_RECURSE GAME_SOURCES
+file(GLOB_RECURSE GAME_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/game/src/*.cpp"
 )
 
@@ -79,8 +75,8 @@ add_library(GameEngine STATIC
 
 target_include_directories(GameEngine
     PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}/engine/include
-        ${CMAKE_CURRENT_SOURCE_DIR}/game/include
+        "${CMAKE_CURRENT_SOURCE_DIR}/engine/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/game/include"
 )
 
 target_link_libraries(GameEngine
@@ -92,11 +88,13 @@ target_link_libraries(GameEngine
 # Game Executable
 # ==================================================
 
-add_executable(${GAME_NAME} ${GAME_SOURCES})
+add_executable(${GAME_NAME}
+    ${GAME_SOURCES}
+)
 
 target_include_directories(${GAME_NAME}
     PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/game/include
+        "${CMAKE_CURRENT_SOURCE_DIR}/game/include"
 )
 
 target_link_libraries(${GAME_NAME}
@@ -109,11 +107,15 @@ target_link_libraries(${GAME_NAME}
 # ==================================================
 
 if(MSVC)
-    target_compile_options(GameEngine PRIVATE /W4)
-    target_compile_options(${GAME_NAME} PRIVATE /W4)
+    target_compile_options(GameEngine PRIVATE /W4 -Wunused-parameter)
+    target_compile_options(${GAME_NAME} PRIVATE /W4 -Wunused-parameter)
 else()
-    target_compile_options(GameEngine PRIVATE -Wall -Wextra -Wpedantic)
-    target_compile_options(${GAME_NAME} PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(GameEngine PRIVATE
+        -Wall -Wextra -Wpedantic -Wunused-parameter
+    )
+    target_compile_options(${GAME_NAME} PRIVATE
+        -Wall -Wextra -Wpedantic -Wunused-parameter
+    )
 endif()
 
 # ==================================================
@@ -128,7 +130,7 @@ set_target_properties(${GAME_NAME} PROPERTIES
 # HTML / Emscripten Build Properties
 # --------------------------------------------------
 if(EMSCRIPTEN)
-    # Generate an HTML page (plus .js/.wasm) instead of a plain binary
+    # Generate an HTML page (plus .js/.wasm) instead of a plain binary.
     set_target_properties(${GAME_NAME} PROPERTIES SUFFIX ".html")
 
     target_link_options(${GAME_NAME} PRIVATE
@@ -140,23 +142,47 @@ if(EMSCRIPTEN)
         # Remove if you switch to emscripten_set_main_loop or SDL_AppIterate.
         "-sASYNCIFY=1"
 
-        # Lets the browser console call into the engine console:
-        #   Module.ccall('sunshine_run_command', null, ['string'], ['loadScene menu'])
+        # Lets browser JavaScript call the engine console.
         "-sEXPORTED_FUNCTIONS=_main,_sunshine_run_command"
         "-sEXPORTED_RUNTIME_METHODS=ccall,cwrap"
-
-        # Uncomment to package your assets folder into the build:
-        # "--preload-file" "${CMAKE_CURRENT_SOURCE_DIR}/assets@/assets"
     )
+
+    # The build script passes this path automatically.
+    if(DEFINED SUNSHINE_WEB_SHELL AND NOT SUNSHINE_WEB_SHELL STREQUAL "")
+        if(NOT EXISTS "${SUNSHINE_WEB_SHELL}")
+            message(FATAL_ERROR
+                "SUNSHINE_WEB_SHELL does not exist: ${SUNSHINE_WEB_SHELL}"
+            )
+        endif()
+
+        target_link_options(${GAME_NAME} PRIVATE
+            "--shell-file"
+            "${SUNSHINE_WEB_SHELL}"
+        )
+        message(STATUS "Using custom web shell: ${SUNSHINE_WEB_SHELL}")
+    else()
+        message(FATAL_ERROR
+            "SUNSHINE_WEB_SHELL is not set. Build web with scripts/build-web.sh."
+        )
+    endif()
+
+    # Uncomment to package your assets folder into the build:
+    # target_link_options(${GAME_NAME} PRIVATE
+    #     "--preload-file"
+    #     "${CMAKE_CURRENT_SOURCE_DIR}/assets@/assets"
+    # )
 
 # --------------------------------------------------
 # MinGW DLL Copy & Static Linking
 # --------------------------------------------------
 elseif(MINGW)
-    # Statically link GCC runtimes so libgcc_s_seh-1.dll and libstdc++-6.dll aren't needed
-    target_link_options(${GAME_NAME} PRIVATE "-static-libgcc" "-static-libstdc++")
+    # Statically link GCC runtimes so their DLLs aren't needed.
+    target_link_options(${GAME_NAME} PRIVATE
+        "-static-libgcc"
+        "-static-libstdc++"
+    )
 
-    # Copy SDL3.dll next to the executable after building
+    # Copy SDL3.dll next to the executable after building.
     add_custom_command(TARGET ${GAME_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
                 $<TARGET_FILE:SDL3::SDL3>

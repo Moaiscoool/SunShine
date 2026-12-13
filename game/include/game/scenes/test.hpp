@@ -6,4 +6,8 @@ class TestScene : public Scene {
         TestScene() { id = "test"; }
         bool Init(Engine* engine) override;
         void Update() override;
+        void Shutdown() override;
+
+    private:
+        EntityId playerId;
 };

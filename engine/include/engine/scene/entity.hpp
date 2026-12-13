@@ -1,19 +1,51 @@
 #pragma once
+
+class Engine;
+
 #include <engine/engine.hpp>
+#include <engine/graphics/renderer.hpp>
+
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
 
 struct EntityId {
-    std::uint32_t index;
-    std::uint32_t generation;
+    static constexpr std::uint32_t kInvalidIndex = 0xFFFFFFFFu;
+
+    std::uint32_t index = kInvalidIndex;
+    std::uint32_t generation = 0;
+
+    bool valid() const { return index != kInvalidIndex; }
 };
 
 class Entity {
     public:
-        EntityId id;
+        virtual ~Entity() = default;
+
+        virtual std::unique_ptr<Entity> clone() const = 0;
+
+        virtual bool Init(Engine* engine);
+        virtual void Update(float dt);
+        virtual void Shutdown();
+
+        bool render = false;
+        double x = 0;
+        double y = 0;
+        // model def shit and stuff
+        const SDL_Color color = Red;
+
+        Engine* m_engine = nullptr;
+        std::string id = "base";
 };
 
 class EntityManager {
     public:
-        Entity& create(const std::string& id);
+        bool registerType(std::unique_ptr<Entity> prototype);
+
+        EntityId create(const std::string& type, Engine* engine);
+
         void destroy(EntityId id);
         Entity* get(EntityId id);
 
@@ -21,6 +53,16 @@ class EntityManager {
         void forEach(const std::function<void(Entity&)>& fn);
 
     private:
-        std::vector<Entity> entities;
-        EntityId currentId = {0, 0};
+        struct Slot {
+            std::unique_ptr<Entity> entity;
+            std::uint32_t generation = 0;
+        };
+
+        void destroyNow(EntityId id);
+
+        std::vector<std::unique_ptr<Entity>> entityTypes;
+        std::vector<Slot> entities;
+        std::vector<std::uint32_t> freeSlots;
+        std::vector<EntityId> pendingDestroy;
+        bool updating = false;
 };

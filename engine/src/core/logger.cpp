@@ -23,18 +23,16 @@
 static std::queue<std::string> g_web_command_queue;
 
 extern "C" {
-    // From devtools:
-    //   Module.ccall('sunshine_run_command', null, ['string'], ['loadScene menu'])
     EMSCRIPTEN_KEEPALIVE
     void sunshine_run_command(const char* line) {
         if (line && *line) g_web_command_queue.push(line);
     }
 }
 
-// level: 0 = debug, 1 = info, 2 = warning, 3 = error
 static void WebConsoleLog(int level, const std::string& text) {
     EM_ASM({
         const msg = UTF8ToString($1);
+        if (typeof appendOutput === 'function') appendOutput(msg);
         switch ($0) {
             case 0:  console.debug(msg); break;
             case 1:  console.info(msg);  break;

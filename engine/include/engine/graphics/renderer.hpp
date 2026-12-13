@@ -20,14 +20,14 @@ inline const SDL_Color Yellow = {255, 255, 0, 255};
 
 struct rect;
 
-
-
 class RenderEngine {
     private:
         SDL_Window* window;
         SDL_Renderer* renderer;
 
     public:
+        Engine* m_engine = nullptr;
+
         int drawBackground(SDL_Color color);
         int drawRect(float x, float y, float width, float height, SDL_Color color);
 
@@ -35,4 +35,6 @@ class RenderEngine {
 
         bool Init(Engine* engine);
         void Shutdown();
+
+        void enableVSync() { SDL_SetRenderVSync(renderer, 1); }
 };

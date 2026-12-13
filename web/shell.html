@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SunShine</title>
+<style>
+  :root { --bg:#16213a; --panel:#1f2d4d; --line:#35466e; --text:#eef2ff; --dim:#a9b6d8; --sun:#ffc83d; --err:#ff8f85; --info:#7fd8f0; color-scheme:dark; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg:#eef3fb; --panel:#fff; --line:#c8d3ea; --text:#17213a; --dim:#526084; --err:#b3261e; --info:#00677f; color-scheme:light; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--text); font:14px system-ui, sans-serif; }
+  header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px 12px; border-bottom:3px solid var(--sun); }
+  h1 { margin:0 auto 0 0; font-size:18px; }
+  #status { color:var(--dim); }
+  button, input { font:inherit; color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:6px 10px; }
+  button { cursor:pointer; }
+  :focus-visible { outline:2px solid var(--sun); outline-offset:1px; }
+  main { flex:1; min-height:0; display:flex; gap:10px; padding:10px; }
+  #game { flex:1; min-width:0; min-height:0; background:#000; border-radius:8px; overflow:hidden; }
+  canvas { display:block; width:100%; height:100%; object-fit:contain; }
+  #side { width:360px; min-height:0; display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--line); border-radius:8px; }
+  #side[hidden] { display:none; }
+  .bar { display:flex; gap:6px; padding:8px; }
+  .bar input { flex:1; min-width:0; }
+  #output { flex:1; min-height:0; overflow:auto; padding:8px 10px; font:12px/1.5 ui-monospace, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .error { color:var(--err); }
+  .warning { color:var(--sun); }
+  .info { color:var(--info); }
+  .command { font-weight:700; }
+  @media (prefers-color-scheme: light) { .warning { color:#805b00; } }
+  @media (max-width:760px) { main { flex-direction:column; } #side { width:auto; height:40vh; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>☀️ SunShine</h1>
+  <span id="status">Starting…</span>
+  <span id="fps"></span>
+  <button id="toggle">Console (`)</button>
+  <button id="fullscreen">Fullscreen</button>
+  <button id="restart">Restart</button>
+</header>
+
+<main>
+  <section id="game"><canvas id="canvas" tabindex="0" aria-label="Game"></canvas></section>
+  <aside id="side">
+    <div class="bar">
+      <input id="filter" placeholder="Filter log" aria-label="Filter log">
+      <button id="copy">Copy</button>
+      <button id="clear">Clear</button>
+    </div>
+    <div id="output" role="log"></div>
+    <form class="bar">
+      <input id="command" list="commands" placeholder="Command (Up for history)" aria-label="Command" autocomplete="off">
+      <button>Run</button>
+    </form>
+    <datalist id="commands">
+      <option value="loadScene "></option>
+      <option value="echo "></option>
+      <option value="exit"></option>
+    </datalist>
+  </aside>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const canvas = $("canvas"), output = $("output"), input = $("command"), side = $("side");
+
+  function appendOutput(text, type) {
+    const line = document.createElement("div");
+    line.textContent = text;
+    const found = /Error|Warning|Info/.exec(text);
+    line.className = type || (found ? found[0].toLowerCase() : "");
+    line.hidden = !matches(text);
+    const atBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 30;
+    output.append(line);
+    while (output.childElementCount > 500) output.firstChild.remove();
+    if (atBottom) output.scrollTop = output.scrollHeight;
+  }
+
+  function matches(text) {
+    return text.toLowerCase().includes($("filter").value.toLowerCase());
+  }
+
+  var Module = {
+    canvas,
+    print: (...a) => appendOutput(a.join(" ")),
+    printErr: (...a) => appendOutput(a.join(" "), "error"),
+    setStatus: (text) => { if (text) $("status").textContent = text; },
+    onRuntimeInitialized: () => { $("status").textContent = "Ready"; canvas.focus(); },
+    onAbort: (reason) => { $("status").textContent = "Crashed"; appendOutput("Crashed: " + reason, "error"); side.hidden = false; }
+  };
+
+  // Command history, saved between reloads
+  let history = [];
+  try { history = JSON.parse(localStorage.getItem("sunshine-history")) || []; } catch {}
+  let position = history.length, draft = "";
+
+  document.querySelector("form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const command = input.value.trim();
+    if (!command) return;
+    appendOutput("> " + command, "command");
+    if (history.at(-1) !== command) history.push(command);
+    history = history.slice(-50);
+    position = history.length;
+    try { localStorage.setItem("sunshine-history", JSON.stringify(history)); } catch {}
+    try {
+      Module.ccall("sunshine_run_command", null, ["string"], [command]);
+    } catch (error) {
+      appendOutput("Command error: " + error.message, "error");
+    }
+    input.value = "";
+  });
+
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    if (position === history.length) draft = input.value;
+    position = Math.max(0, Math.min(history.length, position + (e.key === "ArrowUp" ? -1 : 1)));
+    input.value = position === history.length ? draft : history[position];
+  });
+
+  function toggleConsole() {
+    side.hidden = !side.hidden;
+    (side.hidden ? canvas : input).focus();
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (e.code === "Backquote") { e.preventDefault(); e.stopPropagation(); toggleConsole(); }
+  }, true);
+
+  $("toggle").onclick = toggleConsole;
+  $("fullscreen").onclick = () => { $("game").requestFullscreen(); canvas.focus(); };
+  $("restart").onclick = () => location.reload();
+  $("clear").onclick = () => output.replaceChildren();
+  $("copy").onclick = () => navigator.clipboard?.writeText([...output.children].map((l) => l.textContent).join("\n"));
+  $("filter").oninput = () => { for (const l of output.children) l.hidden = !matches(l.textContent); };
+  canvas.addEventListener("pointerdown", () => canvas.focus());
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  // Browser refresh rate (not a measure of engine work)
+  let frames = 0, last = performance.now();
+  requestAnimationFrame(function tick(now) {
+    frames++;
+    if (now - last >= 1000) {
+      $("fps").textContent = Math.round(frames * 1000 / (now - last)) + " Hz";
+      frames = 0;
+      last = now;
+    }
+    requestAnimationFrame(tick);
+  });
+</script>
+{{{ SCRIPT }}}
+</body>
+</html>

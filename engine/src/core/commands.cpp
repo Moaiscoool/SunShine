@@ -18,6 +18,10 @@ void LoadSceneCommand(Engine* engine, const std::vector<std::string>& args) {
     engine->sceneManager.LoadScene(args[0]);
 }
 
+void PrintFPS(Engine* engine){
+    
+}
+
 void registerCommands(Engine* engine){
     engine->console.RegisterCommand("exit", [engine](const std::vector<std::string>& args) {
         ShutdownCommand(engine);

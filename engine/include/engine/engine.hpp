@@ -27,7 +27,7 @@
 
 // scene
 #include <engine/scene/scene.hpp>
-//  #include <engine/scene/entity.hpp>
+#include <engine/scene/entity.hpp>
 
 // graphics
 #include <engine/graphics/renderer.hpp>
