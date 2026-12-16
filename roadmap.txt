@@ -1,0 +1,55 @@
+Engine:
+    Window
+    Renderer
+    Input
+    Audio
+    Assets
+    Physics
+    Scenes
+    Timing
+    Logging
+
+Game:
+
+engine/src/
+├── core/
+│   ├── engine.cpp*
+│   ├── application.cpp**
+│   ├── time.cpp*
+│   ├── logger.cpp
+|   └── commands.cpp
+│
+├── platform/
+│   ├── window.cpp*
+│   └── filesystem.cpp**
+│
+├── graphics/
+│   ├── renderer.cpp**
+│   ├── texture.cpp**
+│   ├── sprite.cpp**
+│   └── camera.cpp**
+│
+├── input/
+│   ├── input.cpp**
+│   └── keyboard.cpp**
+│
+├── audio/
+│   ├── audio.cpp**
+│   ├── sound.cpp**
+│   └── music.cpp**
+│
+├── resources/
+│   ├── asset_manager.cpp**
+│   └── resource.cpp**
+│
+├── scene/
+│   ├── scene.cpp*
+│   ├── entity.cpp*
+│
+├── physics/
+│   ├── collision.cpp**
+│   └── physics.cpp**
+│
+└── debug/
+    ├── debug_draw.cpp**
+    └── profiler.cpp**
