@@ -1,15 +1,12 @@
 #pragma once
-
-class Engine;
-
-#include <engine/engine.hpp>
 #include <engine/graphics/renderer.hpp>
-
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
 #include <vector>
+
+class Engine;
 
 struct EntityId {
     static constexpr std::uint32_t kInvalidIndex = 0xFFFFFFFFu;

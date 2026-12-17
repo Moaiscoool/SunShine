@@ -1,5 +1,7 @@
 #pragma once
-#include <engine/engine.hpp>
+#include <engine/core/engine.hpp>
+#include <vector>
+#include <string>
 
 class Engine;
 

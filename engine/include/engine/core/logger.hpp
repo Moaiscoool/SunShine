@@ -1,5 +1,11 @@
 #pragma once
-#include <engine/engine.hpp>
+#include <engine/linux.hpp>
+#include <engine/window.hpp>
+#include <cstddef>
+#include <functional>
+#include <string>
+#include <unordered_map>
+#include <vector>
 
 class Engine;
 

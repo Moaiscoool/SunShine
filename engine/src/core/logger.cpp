@@ -1,5 +1,7 @@
-#include <engine/engine.hpp>
+#include <engine/core/logger.hpp>
+#include <iostream>
 #include <queue>
+#include <sstream>
 
 #if defined(__EMSCRIPTEN__)
     #include <emscripten.h>

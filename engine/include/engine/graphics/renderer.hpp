@@ -1,5 +1,5 @@
 #pragma once
-#include <engine/engine.hpp>
+#include <SDL3/SDL.h>
 
 inline const SDL_Color Cyan = {0, 255, 255, 255};
 inline const SDL_Color Black = {0, 0, 0, 255};
@@ -18,6 +18,7 @@ inline const SDL_Color Teal = {0, 128, 128, 255};
 inline const SDL_Color White = {255, 255, 255, 255};
 inline const SDL_Color Yellow = {255, 255, 0, 255};
 
+class Engine;
 struct rect;
 
 class RenderEngine {

@@ -1,4 +1,7 @@
-#include <engine/engine.hpp>
+#include <engine/core/engine.hpp>
+#include <engine/core/commands.hpp>
+#include <engine/core/time.hpp>
+#include <cmath>
 
 bool Engine::Init(){
 

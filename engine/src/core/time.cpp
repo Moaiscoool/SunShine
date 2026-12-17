@@ -1,4 +1,5 @@
-#include <engine/engine.hpp>
+#include <engine/core/time.hpp>
+#include <algorithm>
 
 void updateDeltaTime(){
     Uint64 currentCounter = SDL_GetPerformanceCounter();

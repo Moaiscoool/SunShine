@@ -1,5 +1,9 @@
 #pragma once
-#include <engine/engine.hpp>
+#include <SDL3/SDL.h>
+#include <engine/scene/scene.hpp>
+#include <engine/core/logger.hpp>
+#include <engine/graphics/renderer.hpp>
+#include <engine/scene/entity.hpp>
 
 #if defined(__EMSCRIPTEN__)
 #include <emscripten.h>

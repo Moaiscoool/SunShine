@@ -1,5 +1,5 @@
 #pragma once
-#include <engine/engine.hpp>
+#include <SDL3/SDL.h>
 
 inline double deltaTime = 0.0;
 inline Uint64 previousCounter = SDL_GetPerformanceCounter();

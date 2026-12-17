@@ -1,4 +1,5 @@
-#include <engine/engine.hpp>
+#include <engine/graphics/renderer.hpp>
+#include <engine/platform/window.hpp>
 
 int RenderEngine::drawBackground(SDL_Color color) {
     SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);

@@ -1,18 +1,18 @@
 #include <game/game.hpp>
 
-bool TestScene::Init(Engine* engine){
-    if(!engine){
+bool TestScene::Init(Engine* engine) {
+    if (!engine)
         return false;
-    }
+
     m_engine = engine;
-    m_engine->console.InfoLog("Succesfuly Loaded " + id + " Scene!");
+    playerId = EntityId{};
 
     playerId = m_engine->entityManager.create("player", m_engine);
     if (!playerId.valid()) {
         m_engine->console.ErrorLog("TestScene failed to spawn player");
         return false;
     }
-    m_engine->console.InfoLog("TestScene spawned player!");
+
     return true;
 }
 

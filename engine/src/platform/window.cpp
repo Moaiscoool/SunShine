@@ -1,4 +1,5 @@
-#include <engine/engine.hpp>
+#include <engine/platform/window.hpp>
+#include <iostream>
 
 int windowInit([[maybe_unused]] Engine* engine, SDL_Window** window, SDL_Renderer** renderer, const char* windowName, int width, int height) {
 #if defined(__EMSCRIPTEN__)
