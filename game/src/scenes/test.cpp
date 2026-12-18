@@ -1,11 +1,9 @@
 #include <game/game.hpp>
 
 bool TestScene::Init(Engine* engine) {
-    if (!engine)
+    if (!Scene::Init(engine)) {
         return false;
-
-    m_engine = engine;
-    playerId = EntityId{};
+    }
 
     playerId = m_engine->entityManager.create("player", m_engine);
     if (!playerId.valid()) {
@@ -13,11 +11,17 @@ bool TestScene::Init(Engine* engine) {
         return false;
     }
 
+    if (Entity* player = m_engine->entityManager.get(playerId)) {
+        player->render = true;
+        player->x = 100;
+        player->y = 100;
+    }
+
     return true;
 }
 
 void TestScene::Update(){
-    m_engine->console.InfoLog("TestScene Update!");
+    
 }
 
 void TestScene::Shutdown(){

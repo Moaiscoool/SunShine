@@ -22,9 +22,18 @@ bool SceneManager::LoadScene(const std::string& id) {
         m_engine->console.ErrorLog("Failed to load Scene With ID: " + id);
         return false;
     }
-    if (CurrentScene) CurrentScene->Shutdown();
+
+    if (CurrentScene) {
+        CurrentScene->Shutdown();
+    }
+
     CurrentScene = it->second.get();
-    if (!CurrentScene->Init(m_engine)) { CurrentScene = nullptr; return false; }
+
+    if (!CurrentScene->Init(m_engine)) {
+        CurrentScene = nullptr;
+        return false;
+    }
+
     return true;
 }
 

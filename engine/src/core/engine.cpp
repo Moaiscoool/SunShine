@@ -48,6 +48,10 @@ void Engine::Frame(){
     #endif
 
     updateDeltaTime();
+    
+    if (sceneManager.CurrentScene) {
+        sceneManager.CurrentScene->Update();
+    }
 
     console.UpdateConsoleInput();
     entityManager.update(deltaTime);

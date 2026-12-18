@@ -1,3 +1,6 @@
+Add a thing bobber allows the entity classes to add to a map of properties
+that the "set" command can change so it can be easily added to and change
+
 Engine:
     Window
     Renderer

@@ -15,12 +15,25 @@ int RenderEngine::drawRect(float x, float y, float width, float height, SDL_Colo
 }
 
 void RenderEngine::render() {
+    m_engine->entityManager.forEach([&](Entity& entity) {
+        if (entity.render) {
+            drawRect(
+                static_cast<float>(entity.x),
+                static_cast<float>(entity.y),
+                10.0f, 10.0f,
+                entity.color
+            );
+        }
+    });
+
     SDL_RenderPresent(renderer);
 }
+
 
 bool RenderEngine::Init(Engine* engine) {
     window = nullptr;
     renderer = nullptr;
+    m_engine = engine;
 
     if (windowInit(engine, &window, &renderer, "SunShine", 1280, 720) != 0) {
         return false;
