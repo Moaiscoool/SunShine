@@ -4,6 +4,12 @@
 
 bool Entity::Init(Engine* engine) {
     m_engine = engine;
+
+    properties.Bind("active", active);
+    properties.Bind("render", render);
+    properties.Bind("x", x);
+    properties.Bind("y", y);
+
     return true;
 }
 

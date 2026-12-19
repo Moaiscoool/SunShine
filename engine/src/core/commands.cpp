@@ -2,7 +2,9 @@
 
 #include <cstdint>
 #include <limits>
+#include <stdexcept>
 #include <string>
+#include <variant>
 
 void ShutdownCommand(Engine* engine){
     engine->Quit();
@@ -54,19 +56,34 @@ void spawnEntityCommand(Engine* engine, const std::vector<std::string>& args) {
     }
 }
 
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <string>
+#include <type_traits>
+#include <vector>
+
 void SetEntityCommand(Engine* engine, const std::vector<std::string>& args) {
     if (args.size() != 4) {
-        engine->console.ErrorLog("Usage: set <index> <generation> <property> <value>");
+        engine->console.ErrorLog(
+            "Usage: set <index> <generation> <property> <value>");
         return;
     }
 
     try {
-        const auto indexValue = std::stoull(args[0]);
-        const auto generationValue = std::stoull(args[1]);
+        std::size_t indexParsed = 0;
+        std::size_t generationParsed = 0;
 
-        if (indexValue > std::numeric_limits<std::uint32_t>::max() ||
+        const auto indexValue = std::stoull(args[0], &indexParsed);
+        const auto generationValue = std::stoull(args[1], &generationParsed);
+
+        if (indexParsed != args[0].size() ||
+            generationParsed != args[1].size() ||
+            args[0].front() == '-' ||
+            args[1].front() == '-' ||
+            indexValue > std::numeric_limits<std::uint32_t>::max() ||
             generationValue > std::numeric_limits<std::uint32_t>::max()) {
-            engine->console.ErrorLog("Entity ID values are out of range.");
+            engine->console.ErrorLog("Invalid or out-of-range entity ID.");
             return;
         }
 
@@ -81,29 +98,67 @@ void SetEntityCommand(Engine* engine, const std::vector<std::string>& args) {
             return;
         }
 
-        if (args[2] == "x") {
-            entity->x = std::stof(args[3]);
-        } else if (args[2] == "y") {
-            entity->y = std::stof(args[3]);
-        } else if (args[2] == "render") {
-            if (args[3] == "true" || args[3] == "1") {
-                entity->render = true;
-            } else if (args[3] == "false" || args[3] == "0") {
-                entity->render = false;
-            } else {
-                engine->console.ErrorLog("render must be true or false.");
-                return;
-            }
-        } else {
-            engine->console.ErrorLog("Unknown property. Supported: x, y, render.");
+        PropertyValue* property = entity->properties.Find(args[2]);
+        if (!property) {
+            engine->console.ErrorLog("Property not found.");
             return;
         }
+
+        const std::string& text = args[3];
+
+        std::visit([&](auto& value) {
+            using T = std::decay_t<decltype(value)>;
+
+            if constexpr (std::is_same_v<T, int>) {
+                std::size_t parsed = 0;
+                const long long parsedValue = std::stoll(text, &parsed);
+
+                if (parsed != text.size() ||
+                    parsedValue < std::numeric_limits<int>::min() ||
+                    parsedValue > std::numeric_limits<int>::max()) {
+                    throw std::invalid_argument("invalid int");
+                }
+
+                value = static_cast<int>(parsedValue);
+            } else if constexpr (std::is_same_v<T, float>) {
+                std::size_t parsed = 0;
+                const float parsedValue = std::stof(text, &parsed);
+
+                if (parsed != text.size() || !std::isfinite(parsedValue)) {
+                    throw std::invalid_argument("invalid float");
+                }
+
+                value = parsedValue;
+            } else if constexpr (std::is_same_v<T, double>) {
+                std::size_t parsed = 0;
+                const double parsedValue = std::stod(text, &parsed);
+
+                if (parsed != text.size() || !std::isfinite(parsedValue)) {
+                    throw std::invalid_argument("invalid double");
+                }
+
+                value = parsedValue;
+            } else if constexpr (std::is_same_v<T, bool>) {
+                if (text == "true" || text == "1") {
+                    value = true;
+                } else if (text == "false" || text == "0") {
+                    value = false;
+                } else {
+                    throw std::invalid_argument("invalid bool");
+                }
+            } else if constexpr (std::is_same_v<T, std::string>) {
+                value = text;
+            }
+        }, *property);
+
+        entity->properties.Commit(args[2]);
 
         engine->console.InfoLog("Entity property updated.");
     } catch (const std::exception&) {
         engine->console.ErrorLog("Invalid entity ID or property value.");
     }
 }
+
 
 void PrintFPS(Engine* engine){
     

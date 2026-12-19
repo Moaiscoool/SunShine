@@ -16,7 +16,7 @@ int RenderEngine::drawRect(float x, float y, float width, float height, SDL_Colo
 
 void RenderEngine::render() {
     m_engine->entityManager.forEach([&](Entity& entity) {
-        if (entity.render) {
+        if (entity.render && entity.active){
             drawRect(
                 static_cast<float>(entity.x),
                 static_cast<float>(entity.y),

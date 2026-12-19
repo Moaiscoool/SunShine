@@ -1,5 +1,6 @@
 #pragma once
 #include <engine/graphics/renderer.hpp>
+#include <engine/scene/properties.hpp>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -27,19 +28,25 @@ class Entity {
         virtual void Update(float dt);
         virtual void Shutdown();
 
+        bool active = true;
         bool render = false;
         double x = 0;
         double y = 0;
+
         // model def shit and stuff
         const SDL_Color color = Red;
 
         Engine* m_engine = nullptr;
         std::string id = "base";
+
+        Properties properties;
 };
 
 class EntityManager {
     public:
         bool registerType(std::unique_ptr<Entity> prototype);
+
+        Properties entitiesProperties;
 
         EntityId create(const std::string& type, Engine* engine);
 
