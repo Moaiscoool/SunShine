@@ -1,20 +1,19 @@
 #pragma once
 
+#include <SDL3/SDL.h>
+
 #include <functional>
 #include <string>
 #include <unordered_map>
 #include <variant>
 
-using PropertyValue = std::variant<int, float, double, bool, std::string>;
+using PropertyValue = std::variant<int, float, double, bool, std::string, SDL_Color>;
 
 class Properties {
     public:
         void Add(const std::string& name, PropertyValue value);
         PropertyValue* Find(const std::string& name);
 
-        // Links a name to a real variable (e.g. Bind("render", render)).
-        // Find() reads the variable's current value, and Commit() writes
-        // the (edited) value back into the variable.
         template <typename T>
         void Bind(const std::string& name, T& target) {
             values[name] = target;
@@ -22,8 +21,6 @@ class Properties {
             pushers[name] = [&target](const PropertyValue& v) { target = std::get<T>(v); };
         }
 
-        // Writes a property's value back into the variable it is bound to.
-        // Does nothing for plain Add() properties.
         void Commit(const std::string& name);
 
     private:

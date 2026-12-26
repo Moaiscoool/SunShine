@@ -18,7 +18,6 @@ class Engine {
         bool shutdown = false;
         int targetframerate = 60;
         int num_keys;
-        const bool *keystate = SDL_GetKeyboardState(&num_keys); 
         SDL_Event event;
 
         float x = 0;
@@ -29,6 +28,8 @@ class Engine {
         RenderEngine renderEngine;
         SceneManager sceneManager;
         EntityManager entityManager;
+
+        const bool *keystate = SDL_GetKeyboardState(&num_keys); 
 
         bool Init();
         void Update();

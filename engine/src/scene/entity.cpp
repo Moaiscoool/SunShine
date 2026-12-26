@@ -9,6 +9,9 @@ bool Entity::Init(Engine* engine) {
     properties.Bind("render", render);
     properties.Bind("x", x);
     properties.Bind("y", y);
+    properties.Bind("mWidth", mWidth);
+    properties.Bind("mHeight", mHeight);
+    properties.Bind("color", color);
 
     return true;
 }

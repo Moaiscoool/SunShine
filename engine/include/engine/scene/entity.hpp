@@ -34,7 +34,9 @@ class Entity {
         double y = 0;
 
         // model def shit and stuff
-        const SDL_Color color = Red;
+        SDL_Color color = Red;
+        float mWidth = 1;
+        float mHeight = 1;
 
         Engine* m_engine = nullptr;
         std::string id = "base";

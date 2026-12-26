@@ -6,6 +6,8 @@ class Player : public Entity {
     public:
         Player() {
             id = "player";
+            mWidth = 10;
+            mHeight = 10;
         }
 
         std::unique_ptr<Entity> clone() const override {

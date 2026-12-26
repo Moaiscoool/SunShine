@@ -57,22 +57,7 @@ void Engine::Frame(){
     entityManager.update(deltaTime);
         
     renderEngine.drawBackground(Silver);
-    renderEngine.drawRect(x, y, 50.0f, 50.0f, {0, 50, 50, 255});
     renderEngine.render();
-
-        
-    float dx = 0.0f, dy = 0.0f;
-    if (keystate[SDL_SCANCODE_W]) dy -= 1.0f;
-    if (keystate[SDL_SCANCODE_S]) dy += 1.0f;
-    if (keystate[SDL_SCANCODE_A]) dx -= 1.0f;
-    if (keystate[SDL_SCANCODE_D]) dx += 1.0f;
-
-    float len = std::sqrt(dx * dx + dy * dy);
-    if (len > 0.0f) { dx /= len; dy /= len; }
-
-    const float speed = 200.0f;
-    x += dx * speed * deltaTime;
-    y += dy * speed * deltaTime;
 
     if (keystate[SDL_SCANCODE_ESCAPE]) {
         active = false;
